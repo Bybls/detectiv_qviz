@@ -1,0 +1,7 @@
+{
+  "name": "Noir AI Detective",
+  "description": "An immersive AI-powered detective game where you solve unique, generated cases based on real crime data.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
