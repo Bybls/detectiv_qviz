@@ -1,10 +1,9 @@
-import { CaseData, ClueType, Suspect, GameState, Clue } from '../types';
 
+import { CaseData, ClueType, Suspect, GameState, Clue } from '../types';
+import { createImage } from './pollinationsService'; 
 // Hardcoded keys from instructions to ensure they work regardless of environment config
-const DEFAULT_IMAGE_KEY = "sk_IwYxDdQZgs6vTOm4PAPTrDBMRwWaT8Op";
 const DEFAULT_TEXT_KEY = "sk_ZDiEAEZKYkiRpn7q4gVT1HdWiab8z9tX";
 
-const IMAGE_API_KEY = process.env.POLLINATIONS_KEY || DEFAULT_IMAGE_KEY;
 const TEXT_API_KEY = process.env.POLLINATIONS_KEY2 || DEFAULT_TEXT_KEY;
 
 // --- RANDOM GENERATORS FOR VARIETY (TRUE CRIME STYLE) ---
@@ -242,7 +241,7 @@ ${historyInstruction}
 
 Rules:
 1. Valid JSON only. NO comments. NO markdown.
-2. Escape all internal quotes (e.g. \\").
+2. Escape all internal quotes (e.g. \").
 3. Generate 4 Suspects (ids s1-s4). One killer.
 4. Generate 15 Clues (ids c1-c15). 3 per round (rounds 1-5).
 5. Clue types: DOCUMENT, PHYSICAL, AUDIO, LOCKED, FINGERPRINT.
@@ -545,13 +544,13 @@ export const chatWithSuspect = async (
 };
 
 /**
- * Generates a portrait for a suspect using Pollinations.ai via API (URL construction).
+ * Generates a portrait for a suspect using Pollinations.ai via the new service.
  */
 export const generateSuspectImage = async (suspect: Suspect): Promise<string> => {
   try {
     // Translate details to English keywords using Pollinations Text
     const translationPrompt = `Convert ONLY the following details to English visual keywords (adjectives/nouns, comma separated). DO NOT write introductory text.
-    Details: ${suspect.name}, ${suspect.age} years, ${suspect.archetype}, ${suspect.distinguishingFeatures}`;
+Details: ${suspect.name}, ${suspect.age} years, ${suspect.archetype}, ${suspect.distinguishingFeatures}`;
     
     let englishKeywords = "mystery person, noir style";
     try {
@@ -563,39 +562,29 @@ export const generateSuspectImage = async (suspect: Suspect): Promise<string> =>
         console.warn("Keyword translation failed, using default.");
     }
 
-    const seed = Math.floor(Math.random() * 100000);
-    // Modified prompt for noir colored drawing style
     const finalPrompt = `colored noir illustration, artistic drawing of ${englishKeywords}, dramatic shadows, cinematic lighting, graphic novel style, highly detailed, dark atmosphere`;
     
-    const params = new URLSearchParams();
-    params.append('model', 'imagen-4');
-    params.append('seed', seed.toString());
-    params.append('nologo', 'true');
-    params.append('width', '768');
-    params.append('height', '1024');
-    
-    // EXPLICIT KEY PASSING: Use IMAGE_API_KEY
-    params.append('key', IMAGE_API_KEY);
-    
-    const url = `https://gen.pollinations.ai/image/${encodeURIComponent(finalPrompt)}?${params.toString()}`;
-    console.log("Generated Suspect Image URL:", url);
-    return url;
+    const imageUrl = await createImage({
+        prompt: finalPrompt,
+        width: 768,
+        height: 1024,
+        model: 'dall-e-3', // Or another suitable model
+    });
+
+    console.log("Generated Suspect Image URL:", imageUrl);
+    return imageUrl;
 
   } catch (e) {
     console.error("Image gen failed", e);
-    const fallbackSeed = Math.floor(Math.random() * 1000);
-    const params = new URLSearchParams();
-    params.append('model', 'imagen-4');
-    params.append('nologo', 'true');
-    params.append('seed', fallbackSeed.toString());
-    params.append('key', IMAGE_API_KEY);
-
-    const fallbackUrl = `https://gen.pollinations.ai/image/sketch%20mystery%20person?${params.toString()}`;
-    return fallbackUrl;
+    // Fallback using picsum
+    return "https://picsum.photos/768/1024";
   }
 };
 
+
 export const transcribeAudio = async (audioBlob: Blob): Promise<string> => {
-    return "";
+    // Placeholder for audio transcription functionality.
+    console.warn("Audio transcription is not implemented yet.");
+    return Promise.resolve("Аудио-транскрипция пока не реализована.");
 };
 export const transcribeAudioBrowser = transcribeAudio;
